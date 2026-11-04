@@ -27,11 +27,27 @@ const enrolmentSchema = new mongoose.Schema(
         default: "in-progress",
       },
     },
+
+    rating: {
+      type: Number,
+      min: 1,
+      max: 5,
+      default: null,
+    },
+    feedback: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
+    ratedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true }
 );
 
-// A learner can enrol in a given course only once
 enrolmentSchema.index({ learner: 1, course: 1 }, { unique: true });
 
 const Enrolment = mongoose.model("Enrolment", enrolmentSchema);

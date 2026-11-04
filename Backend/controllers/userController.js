@@ -126,6 +126,7 @@ export const enrolInCourse = async (req, res) => {
   }
 };
 
+
 const buildProgress = (course, completedLessonIds) => {
   const lessonIds = (course.lessons || [])
     .filter((lesson) => lesson._id)
@@ -152,6 +153,8 @@ const buildProgress = (course, completedLessonIds) => {
 
   return { totalLessons, completedCount, percentage, status, completedIds };
 };
+
+
 
 export const getCourseContent = async (req, res) => {
   try {
@@ -223,6 +226,8 @@ export const getCourseContent = async (req, res) => {
   }
 };
 
+
+
 export const markLessonComplete = async (req, res) => {
   try {
     const { courseId, lessonId } = req.params;
@@ -271,6 +276,7 @@ export const markLessonComplete = async (req, res) => {
       (id) => String(id) === String(lessonId)
     );
 
+  
     if (!alreadyDone) {
       enrolment.progress.completedLessons.push(lessonId);
     }
@@ -302,6 +308,7 @@ export const markLessonComplete = async (req, res) => {
     });
   }
 };
+
 
 export const getDashboard = async (req, res) => {
   try {
@@ -337,6 +344,8 @@ export const getDashboard = async (req, res) => {
           completedLessons: progress.completedCount,
           percentage: progress.percentage,
           status: progress.status,
+          rating: enrolment.rating ?? null,
+          feedback: enrolment.feedback || "",
         };
       });
 
@@ -361,3 +370,162 @@ export const getDashboard = async (req, res) => {
     });
   }
 };
+
+
+const MAX_FEEDBACK_LENGTH = 1000;
+
+export const rateCourse = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    const learnerId = req.user.id;
+    const { rating, feedback } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({ success: false, message: "Invalid course id." });
+    }
+
+    const ratingValue =
+      typeof rating === "string" && rating.trim() !== "" ? Number(rating) : rating;
+
+    if (!Number.isInteger(ratingValue) || ratingValue < 1 || ratingValue > 5) {
+      return res.status(400).json({
+        success: false,
+        message: "Rating must be a whole number from 1 to 5.",
+      });
+    }
+
+    let feedbackText = "";
+
+    if (feedback !== undefined && feedback !== null) {
+      if (typeof feedback !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Feedback must be text.",
+        });
+      }
+
+      feedbackText = feedback.trim();
+
+      if (feedbackText.length > MAX_FEEDBACK_LENGTH) {
+        return res.status(400).json({
+          success: false,
+          message: `Feedback must be ${MAX_FEEDBACK_LENGTH} characters or fewer.`,
+        });
+      }
+    }
+
+    const course = await Course.findById(courseId).select("lessons").lean();
+
+    if (!course) {
+      return res.status(404).json({ success: false, message: "Course not found." });
+    }
+
+    const enrolment = await Enrolment.findOne({
+      learner: learnerId,
+      course: courseId,
+    });
+
+    if (!enrolment) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not enrolled in this course.",
+      });
+    }
+
+    const progress = buildProgress(course, enrolment.progress.completedLessons);
+
+    if (progress.status !== "completed") {
+      return res.status(403).json({
+        success: false,
+        message: "You can rate a course only after completing all of its lessons.",
+      });
+    }
+
+    const alreadyRated =
+      enrolment.rating !== null && enrolment.rating !== undefined;
+
+    enrolment.rating = ratingValue;
+    enrolment.feedback = feedbackText;
+    enrolment.ratedAt = new Date();
+
+    await enrolment.save();
+
+    return res.status(200).json({
+      success: true,
+      message: alreadyRated
+        ? "Your rating was updated."
+        : "Thank you! Your rating was submitted.",
+      data: {
+        courseId,
+        rating: enrolment.rating,
+        feedback: enrolment.feedback,
+        ratedAt: enrolment.ratedAt,
+      },
+    });
+  } catch (error) {
+    console.error("rateCourse error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to save your rating at this time.",
+    });
+  }
+};
+
+
+
+export const getCourseReviews = async (req, res) => {
+  try {
+    const { courseId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({ success: false, message: "Invalid course id." });
+    }
+
+    const course = await Course.findById(courseId).select("name").lean();
+
+    if (!course) {
+      return res.status(404).json({ success: false, message: "Course not found." });
+    }
+
+    const rated = await Enrolment.find({
+      course: courseId,
+      rating: { $ne: null },
+    })
+      .populate("learner", "name")
+      .sort({ ratedAt: -1 })
+      .lean();
+
+    const totalRatings = rated.length;
+
+    const averageRating =
+      totalRatings === 0
+        ? null
+        : Math.round(
+            (rated.reduce((sum, item) => sum + item.rating, 0) / totalRatings) * 10
+          ) / 10;
+
+    const reviews = rated.slice(0, 50).map((item) => ({
+      rating: item.rating,
+      feedback: item.feedback || "",
+      learner: item.learner ? item.learner.name : "Former learner",
+      ratedAt: item.ratedAt,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        course: { _id: course._id, name: course.name },
+        averageRating,
+        totalRatings,
+        reviews,
+      },
+    });
+  } catch (error) {
+    console.error("getCourseReviews error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load reviews at this time.",
+    });
+  }
+};
+

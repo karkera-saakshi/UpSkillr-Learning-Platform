@@ -8,6 +8,8 @@ import {
   getCourseContent,
   markLessonComplete,
   getDashboard,
+  rateCourse,
+  getCourseReviews,
 } from "../controllers/userController.js";
 
 const router = express.Router();
@@ -15,6 +17,7 @@ const router = express.Router();
 router.get("/", protect, browseCourses);
 
 router.get("/dashboard", protect, authorize("learner"), getDashboard);
+
 
 router.post("/:courseId/enrol", protect, authorize("learner"), enrolInCourse);
 
@@ -26,5 +29,9 @@ router.post(
   authorize("learner"),
   markLessonComplete
 );
+
+router.post("/:courseId/rate", protect, authorize("learner"), rateCourse);
+
+router.get("/:courseId/reviews", protect, getCourseReviews);
 
 export default router;
