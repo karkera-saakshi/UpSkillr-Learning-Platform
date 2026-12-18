@@ -385,3 +385,51 @@ export const deleteCourse = async (req, res) => {
     });
   }
 };
+
+export const deleteLesson = async (req, res) => {
+  try {
+    const { id, lessonId } = req.params;
+
+    const course = await Course.findById(id);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: "Course not found",
+      });
+    }
+
+    if (course.instructor.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to modify this course",
+      });
+    }
+
+    const lesson = course.lessons.id(lessonId);
+
+    if (!lesson) {
+      return res.status(404).json({
+        success: false,
+        message: "Lesson not found",
+      });
+    }
+
+    lesson.deleteOne();
+
+    await course.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Lesson deleted successfully",
+    });
+
+  } catch (error) {
+    console.error("Delete Lesson Error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error while deleting lesson",
+    });
+  }
+};
