@@ -171,7 +171,7 @@ export const addLesson = async (req, res) => {
 
     const { title } = req.body;
 
-    if (!title || !title.trim()) {
+    if (!title || !title.trim() || title === "") {
       return res.status(400).json({
         success: false,
         message: "Lesson title is required",
@@ -233,6 +233,13 @@ export const addResource = async (req, res) => {
 
     const { title } = req.body;
 
+    if (!title || !title.trim() || title === "") {
+      return res.status(400).json({
+        success: false,
+        message: "Lesson title is required",
+      });
+    }
+
     const newResource = {
       title,
       fileUrl: req.file.path,
@@ -279,6 +286,14 @@ export const addAssessment = async (req, res) => {
     }
 
     const { title, link } = req.body;
+
+    if (!title || !title.trim() || title === "") {
+      return res.status(400).json({
+        success: false,
+        message: "Lesson title is required",
+      });
+    }
+
 
     if (!req.file && !link) {
       return res.status(400).json({
