@@ -171,6 +171,13 @@ export const addLesson = async (req, res) => {
 
     const { title } = req.body;
 
+    if (!title || !title.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Lesson title is required",
+      });
+    }
+
     const newLesson = {
       title,
       videoUrl: req.file.path,
@@ -302,6 +309,27 @@ export const addAssessment = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Server error while adding assessment",
+    });
+  }
+};
+
+export const getMyCourses = async (req, res) => {
+  try {
+    const courses = await Course.find({
+      instructor: req.user.id,
+    }).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: courses.length,
+      courses,
+    });
+  } catch (error) {
+    console.error("Get My Courses Error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error while fetching your courses",
     });
   }
 };

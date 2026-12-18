@@ -11,6 +11,7 @@ import {
   addLesson,
   addResource,
   addAssessment,
+  getMyCourses,
 } from '../controllers/courseController.js';
 
 router.post('/', protect, authorize('instructor'), createCourse);
@@ -42,5 +43,7 @@ router.post(
   upload.single('file'),
   addAssessment
 );
+
+router.get('/my-courses', protect, authorize('instructor'), getMyCourses);
 
 export default router;
