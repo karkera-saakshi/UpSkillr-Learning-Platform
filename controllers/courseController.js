@@ -115,6 +115,13 @@ export const publishCourse = async (req, res) => {
       });
     }
 
+    if (!course.lessons || course.lessons.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot publish course without at least one lesson",
+      });
+    }
+
     course.status = "published";
 
     await course.save();

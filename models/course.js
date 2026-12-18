@@ -5,9 +5,11 @@ const lessonSchema = new mongoose.Schema({
   title: {
     type: String,
     trim: true,
+    required: true,
   },
   videoUrl: {
     type: String,
+    required: true,
   },
 });
 
