@@ -21,7 +21,7 @@ export const registerUser = async (req, res) => {
     const safeRole = allowedRoles.includes(role) ? role : "learner";
 
     const existingEmail = await User.findOne({
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
     });
 
     if (existingEmail) {
@@ -44,7 +44,7 @@ export const registerUser = async (req, res) => {
 
     const user = await User.create({
       name,
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
       mobile,
       password: hashedPassword,
       role: safeRole,
@@ -52,7 +52,7 @@ export const registerUser = async (req, res) => {
 
     const token = generateToken(user);
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Registration successful",
       token,
@@ -67,7 +67,7 @@ export const registerUser = async (req, res) => {
   } catch (error) {
     console.error("Register Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Server error during registration",
     });
@@ -88,7 +88,7 @@ export const loginUser = async (req, res) => {
     }
 
     const user = await User.findOne({
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
     });
 
     if (!user) {
@@ -155,11 +155,10 @@ UpSkillr Team`
       message: "OTP sent to your registered email address",
       email: user.email,
     });
-
   } catch (error) {
     console.error("Login Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Server error during login",
     });
@@ -180,7 +179,7 @@ export const verifyLoginOtp = async (req, res) => {
     }
 
     const user = await User.findOne({
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
     });
 
     if (!user || !user.loginOtp || !user.loginOtpExpiry) {
@@ -245,11 +244,10 @@ export const verifyLoginOtp = async (req, res) => {
         role: user.role,
       },
     });
-
   } catch (error) {
     console.error("Verify Login OTP Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Server error while verifying login OTP",
     });
@@ -260,21 +258,26 @@ export const verifyLoginOtp = async (req, res) => {
 // ================= FORGOT PASSWORD - SEND OTP =================
 export const forgotPassword = async (req, res) => {
   try {
-    const { mobile } = req.body;
+    const { email } = req.body;
 
-    if (!mobile) {
+    if (!email) {
       return res.status(400).json({
         success: false,
-        message: "Mobile number is required",
+        message: "Email is required",
       });
     }
 
-    const user = await User.findOne({ mobile });
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await User.findOne({
+      email: normalizedEmail,
+    });
 
     if (!user) {
       return res.status(200).json({
         success: true,
-        message: "If an account exists, an OTP has been sent to its registered email.",
+        message:
+          "If an account exists, an OTP has been sent to its registered email.",
       });
     }
 
@@ -311,6 +314,7 @@ UpSkillr Team`
       user.resetOtpExpiry = null;
       user.resetOtpAttempts = 0;
       user.resetVerified = false;
+
       await user.save();
 
       return res.status(502).json({
@@ -319,15 +323,15 @@ UpSkillr Team`
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message: "If an account exists, an OTP has been sent to its registered email.",
+      message:
+        "If an account exists, an OTP has been sent to its registered email.",
     });
-
   } catch (error) {
     console.error("Forgot Password Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Server error while requesting password reset",
     });
@@ -338,21 +342,23 @@ UpSkillr Team`
 // ================= VERIFY FORGOT PASSWORD OTP =================
 export const verifyOtp = async (req, res) => {
   try {
-    const { mobile, otp } = req.body;
+    const { email, otp } = req.body;
 
-    if (!mobile || !otp) {
+    if (!email || !otp) {
       return res.status(400).json({
         success: false,
-        message: "Mobile number and OTP are required",
+        message: "Email and OTP are required",
       });
     }
 
-    const user = await User.findOne({ mobile });
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+    });
 
-    if (!user) {
+    if (!user || !user.resetOtp || !user.resetOtpExpiry) {
       return res.status(400).json({
         success: false,
-        message: "Invalid OTP",
+        message: "OTP not found. Please request a new OTP.",
       });
     }
 
@@ -363,17 +369,12 @@ export const verifyOtp = async (req, res) => {
       });
     }
 
-    if (!user.resetOtp || !user.resetOtpExpiry) {
-      return res.status(400).json({
-        success: false,
-        message: "OTP not found. Please request a new OTP.",
-      });
-    }
-
     if (new Date() > user.resetOtpExpiry) {
       user.resetOtp = null;
       user.resetOtpExpiry = null;
       user.resetOtpAttempts = 0;
+      user.resetVerified = false;
+
       await user.save();
 
       return res.status(400).json({
@@ -405,15 +406,14 @@ export const verifyOtp = async (req, res) => {
 
     await user.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "OTP verified successfully",
     });
-
   } catch (error) {
     console.error("Verify OTP Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Server error while verifying OTP",
     });
@@ -424,12 +424,12 @@ export const verifyOtp = async (req, res) => {
 // ================= RESET PASSWORD =================
 export const resetPassword = async (req, res) => {
   try {
-    const { mobile, newPassword } = req.body;
+    const { email, newPassword } = req.body;
 
-    if (!mobile || !newPassword) {
+    if (!email || !newPassword) {
       return res.status(400).json({
         success: false,
-        message: "Mobile number and new password are required",
+        message: "Email and new password are required",
       });
     }
 
@@ -440,16 +440,11 @@ export const resetPassword = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ mobile });
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+    });
 
-    if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: "Unable to reset password",
-      });
-    }
-
-    if (!user.resetVerified) {
+    if (!user || !user.resetVerified) {
       return res.status(403).json({
         success: false,
         message: "Please verify OTP before resetting password",
@@ -459,7 +454,6 @@ export const resetPassword = async (req, res) => {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     user.password = hashedPassword;
-
     user.resetVerified = false;
     user.resetOtp = null;
     user.resetOtpExpiry = null;
@@ -467,15 +461,14 @@ export const resetPassword = async (req, res) => {
 
     await user.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Password reset successfully. You can now login.",
     });
-
   } catch (error) {
     console.error("Reset Password Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Server error while resetting password",
     });
@@ -497,7 +490,8 @@ export const registerAdmin = async (req, res) => {
     if (!name || !email || !mobile || !password || !adminKey) {
       return res.status(400).json({
         success: false,
-        message: "Name, email, mobile, password and admin key are required",
+        message:
+          "Name, email, mobile, password and admin key are required",
       });
     }
 
@@ -509,7 +503,7 @@ export const registerAdmin = async (req, res) => {
     }
 
     const existingEmail = await User.findOne({
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
     });
 
     if (existingEmail) {
@@ -532,7 +526,7 @@ export const registerAdmin = async (req, res) => {
 
     const admin = await User.create({
       name,
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
       mobile,
       password: hashedPassword,
       role: "admin",
@@ -540,7 +534,7 @@ export const registerAdmin = async (req, res) => {
 
     const token = generateToken(admin);
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Admin registration successful",
       token,
@@ -552,11 +546,10 @@ export const registerAdmin = async (req, res) => {
         role: admin.role,
       },
     });
-
   } catch (error) {
     console.error("Admin Register Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Server error during admin registration",
     });

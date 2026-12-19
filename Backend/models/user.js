@@ -40,12 +40,47 @@ const userSchema = new mongoose.Schema(
       default: [],
     },
 
+    savedCourses: {
+      type: [
+        {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Course",
+        },
+      ],
+      default: [],
+    },
+
+    preferences: {
+      theme: {
+        type: String,
+        enum: ["light", "dark"],
+        default: "light",
+      },
+      learningGoal: {
+        type: String,
+        enum: ["30 minutes daily", "1 hour daily", "2 hours daily"],
+        default: "1 hour daily",
+      },
+      emailNotifications: {
+        type: Boolean,
+        default: true,
+      },
+      preferredCategories: {
+        type: [String],
+        default: [],
+      },
+      language: {
+        type: String,
+        enum: ["English", "Hindi", "Marathi"],
+        default: "English",
+      },
+    },
+
     careerGoal: {
       type: String,
       default: "",
     },
 
-    // Forgot Password OTP fields
     resetOtp: {
       type: String,
       default: null,
@@ -66,7 +101,6 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
-    // Existing password reset token fields
     resetToken: {
       type: String,
       default: null,
@@ -77,7 +111,6 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
-    // Login OTP fields
     loginOtp: {
       type: String,
       default: null,
