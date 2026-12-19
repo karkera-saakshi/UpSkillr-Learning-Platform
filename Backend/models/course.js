@@ -5,9 +5,11 @@ const lessonSchema = new mongoose.Schema({
   title: {
     type: String,
     trim: true,
+    required: true,
   },
   videoUrl: {
     type: String,
+    required: true,
   },
 });
 
@@ -44,7 +46,7 @@ const courseSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Course status is required'],
       enum: {
-        values: ['draft', 'published'],
+        values: ['draft', 'published', 'unpublished'],
         message: '{VALUE} is not a valid status',
       },
       default: 'draft',
