@@ -14,7 +14,7 @@ import {
 
 const router = express.Router();
 
-router.get("/", protect, browseCourses);
+router.get("/", browseCourses);
 
 router.get("/dashboard", protect, authorize("learner"), getDashboard);
 
