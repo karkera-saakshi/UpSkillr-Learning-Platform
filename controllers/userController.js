@@ -185,6 +185,13 @@ export const getCourseContent = async (req, res) => {
       return res.status(404).json({ success: false, message: "Course not found." });
     }
 
+    if (course.status !== "published") {
+      return res.status(403).json({
+        success: false,
+        message: "This course is currently unavailable."
+      });
+    }
+
     const progress = buildProgress(course, enrolment.progress.completedLessons);
     const completedSet = new Set(progress.completedIds);
 
