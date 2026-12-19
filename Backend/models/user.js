@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -44,7 +45,7 @@ const userSchema = new mongoose.Schema(
       default: "",
     },
 
-    // Password reset fields
+    // Forgot Password OTP fields
     resetOtp: {
       type: String,
       default: null,
@@ -65,6 +66,7 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    // Existing password reset token fields
     resetToken: {
       type: String,
       default: null,
@@ -75,9 +77,25 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Login OTP fields
+    loginOtp: {
+      type: String,
+      default: null,
+    },
+
+    loginOtpExpiry: {
+      type: Date,
+      default: null,
+    },
+
+    loginOtpAttempts: {
+      type: Number,
+      default: 0,
+    },
+
     resetOtpBlockedUntil: {
       type: Date,
-      default: null
+      default: null,
     },
   },
   {
