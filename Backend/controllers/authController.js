@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import generateToken from "../utils/generateToken.js";
 import generateOtp from "../utils/generateOtp.js";
+import {  randomBytes, createHash } from "node:crypto";
 
 export const registerUser = async (req, res) => {
   try {
@@ -19,6 +20,18 @@ export const registerUser = async (req, res) => {
         success: false,
         message:
           "Name, email, mobile and password are required",
+      });
+    }
+
+    if (
+      typeof name !== "string" || !name.trim() ||
+      typeof email !== "string" || !email.trim() ||
+      typeof mobile !== "string" || !mobile.trim() ||
+      typeof password !== "string" || !password.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email, mobile and password must be valid strings",
       });
     }
 
@@ -105,6 +118,16 @@ export const loginUser = async (req, res) => {
       });
     }
 
+    if (
+      typeof email !== "string" || !email.trim() ||
+      typeof password !== "string" || !password.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and password must be valid strings",
+      });
+    }
+
     const user = await User.findOne({
       email: email.toLowerCase(),
     });
@@ -167,6 +190,16 @@ export const forgotPassword = async (req, res) => {
       });
     }
 
+    if (
+      typeof mobile !== "string" ||
+      !mobile.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Mobile number must be a valid string",
+      });
+    }
+  
     const user = await User.findOne({
       mobile,
     });
@@ -189,6 +222,8 @@ export const forgotPassword = async (req, res) => {
     user.resetOtpExpiry = expiry;
     user.resetOtpAttempts = 0;
     user.resetVerified = false;
+    user.resetToken = null;
+    user.resetTokenExpiry = null;
 
     await user.save();
 
@@ -229,6 +264,17 @@ export const verifyOtp = async (req, res) => {
         success: false,
         message:
           "Mobile number and OTP are required",
+      });
+    }
+
+    if (
+      typeof mobile !== "string" ||
+      !mobile.trim() || typeof otp !== "string" ||
+      !otp.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Mobile number and OTP must be valid strings",
       });
     }
 
@@ -295,7 +341,22 @@ export const verifyOtp = async (req, res) => {
       });
     }
 
-    user.resetVerified = true;
+    // user.resetVerified = true;
+
+    // Generate a secure random token
+    const resetToken = randomBytes(32).toString("hex");
+
+    // Hash the token before storing it
+    user.resetToken = createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    // Token expires in 10 minutes
+    user.resetTokenExpiry = new Date(
+      Date.now() + 10 * 60 * 1000
+    );
+
+    // Clear OTP-related fields
     user.resetOtp = null;
     user.resetOtpExpiry = null;
     user.resetOtpAttempts = 0;
@@ -326,78 +387,89 @@ export const resetPassword = async (req, res) => {
   try {
     const {
       mobile,
+      resetToken,
       newPassword,
     } = req.body;
 
-    if (!mobile || !newPassword) {
+    // Validate input
+    if (
+      typeof mobile !== "string" ||
+      !mobile.trim() ||
+      typeof resetToken !== "string" ||
+      !resetToken.trim() ||
+      typeof newPassword !== "string" ||
+      !newPassword
+    ) {
       return res.status(400).json({
         success: false,
-        message:
-          "Mobile number and new password are required",
+        message: "Mobile, reset token and new password are required",
       });
     }
 
     if (newPassword.length < 8) {
       return res.status(400).json({
         success: false,
-        message:
-          "Password must be at least 8 characters long",
+        message: "Password must be at least 8 characters long",
       });
     }
 
-    const user = await User.findOne({
-      mobile,
-    });
+    // Hash the received token
+    const hashedToken = createHash("sha256")
+      .update(resetToken)
+      .digest("hex");
+
+    // Hash the new password
+    const hashedPassword = await bcrypt.hash(
+      newPassword,
+      10
+    );
+
+    // Atomically verify and consume the reset token
+    const user = await User.findOneAndUpdate(
+      {
+        mobile: mobile.trim(),
+        resetToken: hashedToken,
+        resetTokenExpiry: {
+          $gt: new Date(),
+        },
+      },
+      {
+        $set: {
+          password: hashedPassword,
+          resetToken: null,
+          resetTokenExpiry: null,
+          resetOtp: null,
+          resetOtpExpiry: null,
+          resetOtpAttempts: 0,
+        },
+      },
+      {
+        new: true,
+      }
+    );
 
     if (!user) {
-      return res.status(400).json({
-        success: false,
-        message: "Unable to reset password",
-      });
-    }
-
-    if (!user.resetVerified) {
       return res.status(403).json({
         success: false,
-        message:
-          "Please verify OTP before resetting password",
+        message: "Invalid or expired reset token",
       });
     }
 
-    const hashedPassword =
-      await bcrypt.hash(
-        newPassword,
-        10
-      );
-
-    user.password = hashedPassword;
-
-    user.resetVerified = false;
-    user.resetOtp = null;
-    user.resetOtpExpiry = null;
-    user.resetOtpAttempts = 0;
-
-    await user.save();
-
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
-      message:
-        "Password reset successfully. You can now login.",
+      message: "Password reset successfully. You can now login.",
     });
 
   } catch (error) {
-    console.error(
-      "Reset Password Error:",
-      error
-    );
+    console.error("Reset Password Error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
-      message:
-        "Server error while resetting password",
+      message: "Server error while resetting password",
     });
   }
 };
+
 
 export const registerAdmin = async (req, res) => {
   try {

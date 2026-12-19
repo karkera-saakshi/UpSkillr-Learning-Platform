@@ -1,0 +1,23 @@
+* [33mb47c5f8[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/backend-review[m[33m, [m[1;32mbackend-review[m[33m)[m added course status unpublish for user
+* [33mbedc3c7[m added delte lesson functionality
+* [33mf1e8600[m added delte course functionality
+* [33m623983e[m added validation steps before file uploads to cloudinary
+* [33m21016d9[m Added view published course for the user
+* [33m26499e2[m Added lesson validation before publishing course
+ [31m\[m 
+  * [33mbd9071a[m Review and improve backend functionality - auth module
+* [33m8fcf636[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Rating and Feedback
+* [33m30e12bf[m admin module
+* [33m2e8d4a0[m userController Update
+* [33m304e578[m Fix userRoutes filename (add .js extension)
+* [33m80eb783[m Add lesson completion tracking and learner dashboard
+* [33m1845d8c[m Fix instructor role access on course routes and course name field in browseCourses
+*   [33m2b25bbd[m Merge pull request #1 from karkera-saakshi/feature/learner-course-enrolment
+[33m|[m[34m\[m  
+[33m|[m * [33m579e885[m[33m ([m[1;31morigin/feature/learner-course-enrolment[m[33m)[m Add Enrolment model and fix enrolment import
+[33m|[m * [33mcfb7a73[m Fix course model import to lowercase
+[33m|[m * [33mc8806b0[m Add learner controller for browsing and enrolling in courses
+[33m|[m[33m/[m  
+* [33mf6a7be4[m Add Imports
+* [33m561207a[m Add upload lesson, functionality and assessment functionality
+* [33me330124[m Add Cloudinary to store and upload files

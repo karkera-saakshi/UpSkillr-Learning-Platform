@@ -64,6 +64,21 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+
+    resetToken: {
+      type: String,
+      default: null,
+    },
+
+    resetTokenExpiry: {
+      type: Date,
+      default: null,
+    },
+
+    resetOtpBlockedUntil: {
+      type: Date,
+      default: null
+    },
   },
   {
     timestamps: true,

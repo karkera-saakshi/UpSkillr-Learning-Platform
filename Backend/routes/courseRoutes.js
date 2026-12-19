@@ -11,6 +11,9 @@ import {
   addLesson,
   addResource,
   addAssessment,
+  getMyCourses,
+  deleteCourse,
+  deleteLesson,
 } from '../controllers/courseController.js';
 
 router.post('/', protect, authorize('instructor'), createCourse);
@@ -41,6 +44,19 @@ router.post(
   authorize('instructor'),
   upload.single('file'),
   addAssessment
+);
+
+router.get('/my-courses', protect, authorize('instructor'), getMyCourses);
+
+// Delete an entire course
+router.delete('/:id', protect, authorize('instructor'), deleteCourse);
+
+// Delete a particular lesson
+router.delete(
+  '/:id/lessons/:lessonId',
+  protect,
+  authorize('instructor'),
+  deleteLesson
 );
 
 export default router;
