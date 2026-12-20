@@ -17,6 +17,9 @@ import CourseEditor from "./pages/instructor/CourseEditor.jsx";
 import Tests from "./pages/instructor/Tests.jsx";
 import InstructorProfile from "./pages/instructor/InstructorProfile.jsx";
 import AdminHome from "./pages/admin/AdminHome.jsx";
+import LearningHistory from "./pages/LearningHistory.jsx";
+import SavedCourses from "./pages/SavedCourses.jsx";
+import UserPreferences from "./pages/UserPreferences.jsx";
 
 function Protected() {
   const { user } = useAuth();
@@ -36,6 +39,9 @@ export default function App() {
         <Route path="/courses" element={<Browse />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/dashboard" element={<RoleGuard allow={["learner"]}><Dashboard /></RoleGuard>} />
+        <Route path="/history" element={<RoleGuard allow={["learner"]}><LearningHistory /></RoleGuard>} />
+        <Route path="/saved" element={<RoleGuard allow={["learner"]}><SavedCourses /></RoleGuard>} />
+        <Route path="/preferences" element={<RoleGuard allow={["learner"]}><UserPreferences /></RoleGuard>} />
         <Route path="/learn/:courseId" element={<RoleGuard allow={["learner"]}><Learn /></RoleGuard>} />
         {/* Instructor workspace: separate from admin; only the instructor role can enter */}
         <Route path="/instructor" element={<RoleGuard allow={["instructor"]}><InstructorLayout /></RoleGuard>}>
