@@ -5,7 +5,10 @@ import { useToast } from "../Toast.jsx";
 import { ProgressBar } from "./Dashboard.jsx";
 import { Stars, StarInput } from "../components/Stars.jsx";
 
-const fileLink = (f) => f.url || f.fileUrl || f.secure_url || f.path;
+const BASE = import.meta.env.VITE_API_URL || "";
+// turns "/uploads/abc.pdf" or "uploads\abc.pdf" into a full backend URL; leaves https:// links alone
+const toAbs = (p) => (!p ? "#" : /^https?:/i.test(p) ? p : `${BASE}/${String(p).replace(/\\/g, "/").replace(/^\/+/, "")}`);
+const fileLink = (f) => f.link || toAbs(f.url || f.fileUrl || f.secure_url || f.path);
 const fileName = (f, i) => f.title || f.name || f.originalName || f.originalname || `File ${i + 1}`;
 
 export default function Learn() {
@@ -37,6 +40,7 @@ export default function Learn() {
   if (!data) return <p className="muted">Loading course…</p>;
 
   const { course, lessons, resources, assessments, progress } = data;
+  console.log("resources:", resources, "assessments:", assessments);
   const active = lessons.find((l) => l._id === activeId);
 
   const complete = async () => {
@@ -84,7 +88,7 @@ export default function Learn() {
           <section className="card player">
             {active ? (
               <>
-                {active.videoUrl ? <video key={active._id} src={active.videoUrl} controls /> : <div className="novideo">No video for this lesson</div>}
+                {active.videoUrl ? <video key={active._id} src={toAbs(active.videoUrl)} controls /> : <div className="novideo">No video for this lesson</div>}
                 <div className="player-bar">
                   <h3>{active.title}</h3>
                   <button className="btn teal" disabled={busy || active.completed} onClick={complete}>

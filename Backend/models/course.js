@@ -13,6 +13,17 @@ const lessonSchema = new mongoose.Schema({
   },
 });
 
+const resourceSchema = new mongoose.Schema({
+  title: { type: String, trim: true, required: true },
+  fileUrl: { type: String, required: true },
+});
+
+const assessmentSchema = new mongoose.Schema({
+  title: { type: String, trim: true, required: true },
+  fileUrl: { type: String },
+  link: { type: String },
+});
+
 const courseSchema = new mongoose.Schema(
   {
     name: {
@@ -56,11 +67,11 @@ const courseSchema = new mongoose.Schema(
       default: [],
     },
     resources: {
-      type: [Object],
+      type: [resourceSchema],
       default: [],
     },
     assessments: {
-      type: [Object],
+      type: [assessmentSchema],
       default: [],
     },
   },

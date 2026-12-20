@@ -245,6 +245,7 @@ export const addResource = async (req, res) => {
     const newResource = {
       _id: new mongoose.Types.ObjectId(),
       title,
+       fileUrl: req.file.path,
     }
 
     course.resources.push(newResource);
@@ -308,6 +309,8 @@ export const addAssessment = async (req, res) => {
     const newAssessment = {
       _id: new mongoose.Types.ObjectId(),
       title,
+      fileUrl: req.file ? req.file.path : undefined,
+    link: link || undefined,
     }
 
     course.assessments.push(newAssessment);
