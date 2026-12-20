@@ -5,7 +5,6 @@ const TABS = [
   ["/instructor", "Dashboard", true],
   ["/instructor/courses", "Upload course"],
   ["/instructor/tests", "Tests"],
-  ["/instructor/questions", "Student questions"],
   ["/instructor/profile", "Profile"],
 ];
 

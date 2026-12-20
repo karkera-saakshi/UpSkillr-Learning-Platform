@@ -10,7 +10,6 @@ import Dashboard from "./pages/Dashboard.jsx";
 import Learn from "./pages/Learn.jsx";
 import Profile from "./pages/Profile.jsx";
 import InstructorHome from "./pages/instructor/InstructorHome.jsx";
-import Questions from "./pages/instructor/Questions.jsx";
 import InstructorLayout from "./components/InstructorLayout.jsx";
 import MyCourses from "./pages/instructor/MyCourses.jsx";
 import CourseEditor from "./pages/instructor/CourseEditor.jsx";
@@ -50,8 +49,6 @@ export default function App() {
           <Route path="courses/:id" element={<CourseEditor />} />
           <Route path="tests" element={<Tests />} />
           <Route path="profile" element={<InstructorProfile />} />
-          <Route path="questions" element={<Questions />} />
-          <Route path="questions/:id" element={<Questions />} />
         </Route>
         {/* Admin: replace this placeholder with the real pages */}
         <Route path="/admin" element={<RoleGuard allow={["admin"]}><AdminHome /></RoleGuard>} />
