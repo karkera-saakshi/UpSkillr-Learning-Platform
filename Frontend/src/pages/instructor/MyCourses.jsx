@@ -30,7 +30,7 @@ export default function MyCourses() {
           <article className="card c-card" key={c._id}>
             <div className="thumb" style={c.image ? { backgroundImage: `url(${c.image})` } : undefined} />
             <div className="row">
-              <span className={`badge ${c.level}`}>{c.level}</span>
+              <span className={`badge ${(c.level || "").toLowerCase()}`}>{c.level}</span>
               <span className={`badge ${c.status === "published" ? "completed" : "intermediate"}`}>{c.status === "published" ? "Published" : "Draft"}</span>
             </div>
             <h3>{c.name}</h3>

@@ -5,8 +5,8 @@ import { courses, fileUrl } from "../../courseApi.js";
 import { timeAgo } from "../../qaApi.js";
 
 const TABS = [["details", "Course details"], ["lessons", "Lessons"], ["resources", "Resources"], ["reviews", "Reviews"]];
-const LEVELS = ["beginner", "intermediate", "advanced"]; // change if your Course schema uses other values
-
+// const LEVELS = ["beginner", "intermediate", "advanced"]; // change if your Course schema uses other values
+const LEVELS = ["Beginner", "Intermediate", "Advanced"];
 export default function CourseEditor() {
   const { id } = useParams();
   const isNew = !id || id === "new";
@@ -58,7 +58,7 @@ export default function CourseEditor() {
 }
 
 function Details({ course, isNew, nav, notify, reload }) {
-  const [f, setF] = useState({ name: course.name || "", description: course.description || "", level: course.level || "beginner", image: course.image || "" });
+  const [f, setF] = useState({ name: course.name || "", description: course.description || "", level: course.level || "Beginner", image: course.image || "" });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
@@ -84,7 +84,8 @@ function Details({ course, isNew, nav, notify, reload }) {
       <label>Course name<input value={f.name} onChange={set("name")} placeholder="e.g. Core Java Fundamentals" /></label>
       <label>Course details<textarea rows={5} value={f.description} onChange={set("description")} placeholder="What will students learn? Who is it for?" /></label>
       <label>Level
-        <select value={f.level} onChange={set("level")}>{LEVELS.map((l) => <option key={l} value={l}>{l[0].toUpperCase() + l.slice(1)}</option>)}</select>
+        {/* <select value={f.level} onChange={set("level")}>{LEVELS.map((l) => <option key={l} value={l}>{l[0].toUpperCase() + l.slice(1)}</option>)}</select> */}
+        <select value={f.level} onChange={set("level")}>{LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}</select>
       </label>
       <label>Cover image URL (optional)<input type="url" value={f.image} onChange={set("image")} placeholder="https://…" /></label>
       <div><button className="btn teal" disabled={busy}>{busy ? "Saving…" : isNew ? "Create course and continue" : "Save changes"}</button></div>
