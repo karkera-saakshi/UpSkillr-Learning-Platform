@@ -4,9 +4,8 @@ import User from "../models/user.js";
 import Course from "../models/course.js";
 import Enrolment from "../models/enrolment.js";
 
-// Fields that must never be sent back when listing users.
 const HIDDEN_USER_FIELDS =
-  "-password -resetOtp -resetOtpExpiry -resetOtpAttempts -resetVerified";
+  "-password -resetOtp -resetOtpExpiry -resetOtpAttempts -resetVerified -resetToken -resetTokenExpiry -loginOtp -loginOtpExpiry -loginOtpAttempts -resetOtpBlockedUntil";
 
 const parsePaging = (query) => {
   const page = Math.max(parseInt(query.page, 10) || 1, 1);
@@ -109,17 +108,20 @@ export const getAllCourses = async (req, res) => {
     const filter = {};
 
     if (status) {
-      if (!["draft", "published"].includes(status)) {
+      if (!["draft", "published", "unpublished"].includes(status)) {
         return res.status(400).json({
           success: false,
-          message: "Status must be either draft or published.",
+          message: "Invalid course status.",
         });
       }
       filter.status = status;
     }
 
     if (search.trim()) {
-      filter.name = { $regex: escapeRegex(search.trim()), $options: "i" };
+      filter.name = {
+        $regex: escapeRegex(search.trim()),
+        $options: "i",
+      };
     }
 
     const [courses, total] = await Promise.all([
@@ -136,7 +138,9 @@ export const getAllCourses = async (req, res) => {
     ]);
 
     const enrolmentCounts = await Promise.all(
-      courses.map((course) => Enrolment.countDocuments({ course: course._id }))
+      courses.map((course) =>
+        Enrolment.countDocuments({ course: course._id })
+      )
     );
 
     const data = courses.map((course, index) => ({
@@ -178,7 +182,10 @@ export const getCourseDetails = async (req, res) => {
     const { courseId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(courseId)) {
-      return res.status(400).json({ success: false, message: "Invalid course id." });
+      return res.status(400).json({
+        success: false,
+        message: "Invalid course id.",
+      });
     }
 
     const course = await Course.findById(courseId)
@@ -186,12 +193,18 @@ export const getCourseDetails = async (req, res) => {
       .lean();
 
     if (!course) {
-      return res.status(404).json({ success: false, message: "Course not found." });
+      return res.status(404).json({
+        success: false,
+        message: "Course not found.",
+      });
     }
 
     const [enrolmentCount, completedCount] = await Promise.all([
       Enrolment.countDocuments({ course: courseId }),
-      Enrolment.countDocuments({ course: courseId, "progress.status": "completed" }),
+      Enrolment.countDocuments({
+        course: courseId,
+        "progress.status": "completed",
+      }),
     ]);
 
     return res.status(200).json({
@@ -216,29 +229,39 @@ export const unpublishCourse = async (req, res) => {
     const { courseId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(courseId)) {
-      return res.status(400).json({ success: false, message: "Invalid course id." });
+      return res.status(400).json({
+        success: false,
+        message: "Invalid course id.",
+      });
     }
 
     const course = await Course.findById(courseId);
 
     if (!course) {
-      return res.status(404).json({ success: false, message: "Course not found." });
+      return res.status(404).json({
+        success: false,
+        message: "Course not found.",
+      });
     }
 
     if (course.status !== "published") {
       return res.status(400).json({
         success: false,
-        message: "This course is already unpublished (draft).",
+        message: "This course is already unpublished.",
       });
     }
 
-    course.status = "draft";
+    course.status = "unpublished";
     await course.save();
 
     return res.status(200).json({
       success: true,
       message: "Course unpublished successfully.",
-      data: { _id: course._id, name: course.name, status: course.status },
+      data: {
+        _id: course._id,
+        name: course.name,
+        status: course.status,
+      },
     });
   } catch (error) {
     console.error("unpublishCourse error:", error);
@@ -263,12 +286,20 @@ export const getAllUsers = async (req, res) => {
           message: "Role must be learner, instructor or admin.",
         });
       }
+
       filter.role = role;
     }
 
     if (search.trim()) {
-      const pattern = { $regex: escapeRegex(search.trim()), $options: "i" };
-      filter.$or = [{ name: pattern }, { email: pattern }];
+      const pattern = {
+        $regex: escapeRegex(search.trim()),
+        $options: "i",
+      };
+
+      filter.$or = [
+        { name: pattern },
+        { email: pattern },
+      ];
     }
 
     const [users, total] = await Promise.all([
@@ -281,9 +312,117 @@ export const getAllUsers = async (req, res) => {
       User.countDocuments(filter),
     ]);
 
+    let data = users;
+
+    if (role === "learner") {
+      data = await Promise.all(
+        users.map(async (user) => {
+          const enrolments = await Enrolment.find({
+            learner: user._id,
+          })
+            .populate("course", "name lessons")
+            .sort({ updatedAt: -1 })
+            .lean();
+
+          const courses = enrolments.map((enrolment) => {
+            const totalLessons = enrolment.course?.lessons?.length || 0;
+            const completedLessons =
+              enrolment.progress?.completedLessons?.length || 0;
+
+            const pct = totalLessons
+              ? Math.min(
+                  100,
+                  Math.round((completedLessons / totalLessons) * 100)
+                )
+              : 0;
+
+            return {
+              name: enrolment.course?.name || "Deleted course",
+              pct,
+              status: enrolment.progress?.status || "in-progress",
+              enrolledAt: enrolment.enrolledAt,
+              updatedAt: enrolment.updatedAt,
+            };
+          });
+
+          const avgProgress = courses.length
+            ? Math.round(
+                courses.reduce((sum, course) => sum + course.pct, 0) /
+                  courses.length
+              )
+            : 0;
+
+          const lastActivity = enrolments.reduce(
+            (latest, enrolment) => {
+              const activityDate =
+                enrolment.updatedAt || enrolment.enrolledAt;
+
+              if (!activityDate) return latest;
+
+              return !latest || new Date(activityDate) > new Date(latest)
+                ? activityDate
+                : latest;
+            },
+            null
+          );
+
+          return {
+            ...user,
+            courses,
+            avgProgress,
+            enrolledCourses: enrolments.length,
+            completedCourses: enrolments.filter(
+              (enrolment) =>
+                enrolment.progress?.status === "completed"
+            ).length,
+            lastActivity,
+          };
+        })
+      );
+    }
+
+    if (role === "instructor") {
+      data = await Promise.all(
+        users.map(async (user) => {
+          const courses = await Course.find({
+            instructor: user._id,
+          })
+            .select("name status lessons")
+            .lean();
+
+          const courseDetails = await Promise.all(
+            courses.map(async (course) => {
+              const learnerCount = await Enrolment.countDocuments({
+                course: course._id,
+              });
+
+              return {
+                id: course._id,
+                name: course.name,
+                status: course.status,
+                lessonsCount: course.lessons?.length || 0,
+                learners: learnerCount,
+              };
+            })
+          );
+
+          const learners = await Enrolment.distinct("learner", {
+            course: { $in: courses.map((course) => course._id) },
+          });
+
+          return {
+            ...user,
+            courses: courseDetails,
+            totalCourses: courses.length,
+            totalLearners: learners.length,
+          };
+        })
+      );
+    }
+
     return res.status(200).json({
       success: true,
-      data: users,
+      data,
       pagination: {
         total,
         page,
