@@ -19,6 +19,10 @@ export default function Tests() {
   if (list.length === 0) return <div className="card empty"><h2>Create a course first</h2><p className="muted">Tests belong to a course. <Link className="link" to="/instructor/courses/new">Upload your first course</Link>.</p></div>;
 
   const course = list.find((c) => c._id === cid);
+    const del = async (a, i) => {
+    if (!window.confirm(`Delete "${a.title}"? Any uploaded file will also be removed from storage.`)) return;
+    try { await courses.deleteTest(cid, a._id ?? i); notify("Test deleted"); load(); } catch (err) { notify(err.message, "error"); }
+  };
   const submit = async (e) => {
     e.preventDefault();
     if (!title.trim()) return notify("Give the test a title", "error");
@@ -50,7 +54,10 @@ export default function Tests() {
           {(course?.assessments || []).map((a, i) => (
             <div className="item-row" key={a._id || i}>
               <b>{a.title}</b>
-              <a className="link small" target="_blank" rel="noreferrer" href={a.link || fileUrl(a.fileUrl)}>{a.link ? "Open link" : "Open file"}</a>
+              <span className="c-actions" style={{ margin: 0 }}>
+                <a className="link small" target="_blank" rel="noreferrer" href={a.link || fileUrl(a.fileUrl)}>{a.link ? "Open link" : "Open file"}</a>
+                <button type="button" className="btn ghost" onClick={() => del(a, i)}>Delete</button>
+              </span>
             </div>
           ))}
         </section>

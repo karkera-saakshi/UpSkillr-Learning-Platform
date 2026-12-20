@@ -14,6 +14,8 @@ import {
   getMyCourses,
   deleteCourse,
   deleteLesson,
+  deleteResource,
+  deleteAssessment,
 } from '../controllers/courseController.js';
 
 router.post('/', protect, authorize('instructor'), createCourse);
@@ -58,5 +60,8 @@ router.delete(
   authorize('instructor'),
   deleteLesson
 );
+
+router.delete('/:id/resources/:itemId', protect, authorize('instructor'), deleteResource);
+router.delete('/:id/assessments/:itemId', protect, authorize('instructor'), deleteAssessment);
 
 export default router;

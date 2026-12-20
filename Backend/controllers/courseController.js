@@ -1,4 +1,6 @@
 import Course from '../models/course.js';
+import mongoose from 'mongoose';
+import { deleteCloudinaryAsset, deleteCloudinaryAssets } from '../utils/cloudinaryAssets.js';
 
 export const createCourse = async (req, res) => {
   try {
@@ -241,9 +243,9 @@ export const addResource = async (req, res) => {
     }
 
     const newResource = {
+      _id: new mongoose.Types.ObjectId(),
       title,
-      fileUrl: req.file.path,
-    };
+    }
 
     course.resources.push(newResource);
 
@@ -302,11 +304,11 @@ export const addAssessment = async (req, res) => {
       });
     }
 
+
     const newAssessment = {
+      _id: new mongoose.Types.ObjectId(),
       title,
-      fileUrl: req.file ? req.file.path : undefined,
-      link: link || undefined,
-    };
+    }
 
     course.assessments.push(newAssessment);
 
@@ -415,6 +417,16 @@ export const deleteLesson = async (req, res) => {
       });
     }
 
+    try {
+      await deleteCloudinaryAsset(lesson.videoUrl);
+    } catch (err) {
+      console.error("Cloudinary delete failed:", err.message);
+      return res.status(502).json({
+        success: false,
+        message: "Could not delete the video from Cloudinary. Nothing was deleted, please try again.",
+      });
+    }
+
     lesson.deleteOne();
 
     await course.save();
@@ -433,3 +445,58 @@ export const deleteLesson = async (req, res) => {
     });
   }
 };
+
+// Items uploaded before _id was added have none, so a plain index (0, 1, ...) is also accepted.
+const findItemIndex = (list, itemId) => {
+  if (/^[a-f\d]{24}$/i.test(itemId)) return list.findIndex((x) => String(x._id) === itemId);
+  if (/^\d+$/.test(itemId)) {
+    const i = Number(itemId);
+    return i < list.length ? i : -1;
+  }
+  return -1;
+};
+
+const deleteCourseItem = (field, label) => async (req, res) => {
+  try {
+    const { id, itemId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: "Invalid course id" });
+    }
+
+    const course = await Course.findById(id);
+    if (!course) {
+      return res.status(404).json({ success: false, message: "Course not found" });
+    }
+    if (course.instructor.toString() !== req.user.id) {
+      return res.status(403).json({ success: false, message: "You are not authorized to modify this course" });
+    }
+
+    const index = findItemIndex(course[field], itemId);
+    if (index === -1) {
+      return res.status(404).json({ success: false, message: `${label} not found` });
+    }
+
+    try {
+      await deleteCloudinaryAsset(course[field][index].fileUrl);
+    } catch (err) {
+      console.error("Cloudinary delete failed:", err.message);
+      return res.status(502).json({
+        success: false,
+        message: "Could not delete the file from Cloudinary. Nothing was deleted, please try again.",
+      });
+    }
+
+    course[field].splice(index, 1);
+    course.markModified(field);
+    await course.save();
+
+    res.status(200).json({ success: true, message: `${label} deleted successfully` });
+  } catch (error) {
+    console.error(`Delete ${label} Error:`, error);
+    res.status(500).json({ success: false, message: `Server error while deleting ${label.toLowerCase()}` });
+  }
+};
+
+export const deleteResource = deleteCourseItem("resources", "Resource");
+export const deleteAssessment = deleteCourseItem("assessments", "Assessment");

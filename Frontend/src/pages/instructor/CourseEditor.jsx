@@ -117,9 +117,14 @@ function Content({ kind, course, notify, reload }) {
       setTitle(""); setFile(null); e.target.reset(); reload();
     } catch (err) { notify(err.message, "error"); } finally { setBusy(false); }
   };
-  const del = async (l) => {
-    if (!window.confirm(`Delete "${l.title}"?`)) return;
-    try { await courses.deleteLesson(course._id, l._id); notify("Lesson deleted"); reload(); } catch (err) { notify(err.message, "error"); }
+    const del = async (l, i) => {
+    if (!window.confirm(`Delete "${l.title}"? The file will also be removed from storage.`)) return;
+    try {
+      if (kind === "lessons") await courses.deleteLesson(course._id, l._id);
+      else await courses.deleteResource(course._id, l._id ?? i); // older items have no _id, so use their position
+      notify(`${k.one[0].toUpperCase() + k.one.slice(1)} deleted`);
+      reload();
+    } catch (err) { notify(err.message, "error"); }
   };
 
   return (
@@ -137,7 +142,7 @@ function Content({ kind, course, notify, reload }) {
           <span><b>{kind === "lessons" ? `${i + 1}. ` : ""}{l.title}</b></span>
           <span className="c-actions" style={{ margin: 0 }}>
             <a className="link small" href={fileUrl(l[k.url])} target="_blank" rel="noreferrer">Open</a>
-            {kind === "lessons" && <button type="button" className="btn ghost" onClick={() => del(l)}>Delete</button>}
+            {<button type="button" className="btn ghost" onClick={() => del(l, i)}>Delete</button>}
           </span>
         </div>
       ))}
