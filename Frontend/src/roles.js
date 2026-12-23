@@ -8,11 +8,11 @@ export const NAV = {
     { to: "/courses", label: "Browse" },
     { to: "/profile", label: "Profile" },
   ],
-  instructor: [
+    instructor: [
     { to: "/instructor", label: "Dashboard", end: true },
-    { to: "/instructor/questions", label: "Student Questions" },
-    { to: "/courses", label: "Browse" },
-    { to: "/profile", label: "Profile" },
+    { to: "/instructor/courses", label: "Upload course" },
+    { to: "/instructor/tests", label: "Tests" },
+    { to: "/instructor/profile", label: "Profile" },
   ],
   admin: [
     { to: "/admin", label: "Admin" },

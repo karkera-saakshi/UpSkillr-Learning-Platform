@@ -1,0 +1,16 @@
+:root {
+  --bg: #EAE6DE;
+  --navy: #226192;
+  --navy-2: #1b4f77;
+  --teal: #226192;
+  --teal-d: #1b4f77;
+  --sky: #dfe8ee;
+  --mint: #e2e8ea;
+  --border: #d6cfc2;
+}
+:where(.app-main, .auth-wrap) p { margin-block: 0.5em; }
+.btn.teal, .btn.teal:hover:not(:disabled) { background: #EF8557; border-color: #EF8557; color: #252525; box-shadow: none; }
+.btn.teal:hover:not(:disabled) { filter: brightness(0.95); }
+.auth-wrap, .app-sidebar { background: #EAE6DE; }
+.ins-hero, .adm-hero, .thumb { background: #226192; }
+.link-button { color: #226192; font-weight: 600; }

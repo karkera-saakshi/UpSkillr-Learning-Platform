@@ -18,7 +18,7 @@ export default function Auth({ mode }) {
     email: "",
     mobile: "",
     password: "",
-    role: "learner",
+    role: new URLSearchParams(window.location.search).get("role") || "learner",
     adminKey: "",
   });
 
