@@ -32,3 +32,27 @@
   max-height: none !important;
   object-fit: contain !important;
 }
+
+/* Dark mode: orange buttons */
+:root[data-theme="dark"] .btn.teal,
+:root[data-theme="dark"] .chip.on {
+  background: #EF8557;
+  border-color: #EF8557;
+  color: #252525;
+}
+
+/* Dark mode: lighter blue for blue text */
+:root[data-theme="dark"] a,
+:root[data-theme="dark"] .link-button,
+:root[data-theme="dark"] .logo b,
+:root[data-theme="dark"] .stat b,
+:root[data-theme="dark"] .preferences-icon,
+:root[data-theme="dark"] .app-sidebar nav a.active {
+  color: #7DB8E0;
+}
+
+/* Dark mode: no green text on sidebar links */
+:root[data-theme="dark"] .app-sidebar nav a:hover,
+:root[data-theme="dark"] .app-sidebar nav a.active {
+  color: #EAE6DE;
+}

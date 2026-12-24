@@ -1191,15 +1191,15 @@ textarea {
 /* Dark Mode */
 
 :root[data-theme="dark"] {
-  --bg: #101923;
-  --card: #1c2938;
-  --text: #e5edf5;
-  --muted: #a8b6c5;
-  --border: #344457;
-  --navy: #d8e8f7;
-  --navy-2: #b9d4ed;
-  --mint: #193d3a;
-  --sky: #20384e;
+  --bg: #252A2E;      /* page background */
+  --card: #343A40;    /* instead of white */
+  --text: #EAE6DE;    /* main text */
+  --muted: #A9A9A3;   /* secondary text */
+  --navy: #EAE6DE;    /* headings */
+  --navy-2: #EAE6DE;
+  --border: #4A5157;
+  --mint: #40474E;    /* hover and highlight areas */
+  --sky: #40474E;
   --cream: #443820;
 }
 
@@ -1739,7 +1739,7 @@ textarea {
 }
 
 :root[data-theme="dark"] .app-sidebar {
-  background: #172738;
+  background: #343A40;
 }
 
 :root[data-theme="dark"] .app-sidebar nav a.active {
