@@ -43,7 +43,7 @@ export function AuthProvider({ children }) {
   }, [theme]);
 
   useEffect(() => {
-    if (!user || user.role !== "learner" || DEMO) {
+    if (!user || DEMO) {
       setTheme("light");
       setLanguage("English");
       return;
