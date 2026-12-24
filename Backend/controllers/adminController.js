@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 import User from "../models/user.js";
 import Course from "../models/course.js";
@@ -387,7 +386,7 @@ export const getAllUsers = async (req, res) => {
           const courses = await Course.find({
             instructor: user._id,
           })
-            .select("name status lessons")
+            .select("name status lessons assessments")
             .lean();
 
           const courseDetails = await Promise.all(
@@ -401,6 +400,7 @@ export const getAllUsers = async (req, res) => {
                 name: course.name,
                 status: course.status,
                 lessonsCount: course.lessons?.length || 0,
+                testsCount: course.assessments?.length || 0,
                 learners: learnerCount,
               };
             })
@@ -415,6 +415,7 @@ export const getAllUsers = async (req, res) => {
             courses: courseDetails,
             totalCourses: courses.length,
             totalLearners: learners.length,
+            totalTests: courseDetails.reduce((sum, course) => sum + course.testsCount, 0),
           };
         })
       );

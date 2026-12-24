@@ -19,6 +19,7 @@ import AdminHome from "./pages/admin/AdminHome.jsx";
 import LearningHistory from "./pages/LearningHistory.jsx";
 import SavedCourses from "./pages/SavedCourses.jsx";
 import UserPreferences from "./pages/UserPreferences.jsx";
+import AdminProfile from "./pages/admin/AdminProfile.jsx";
 
 function Protected() {
   const { user } = useAuth();
@@ -36,7 +37,7 @@ export default function App() {
 
       <Route element={<Protected />}>
         <Route path="/courses" element={<Browse />} />
-        <Route path="/profile" element={<Profile />} />
+        <Route path="/profile" element={user?.role === "admin" ? <AdminProfile /> : <Profile />} />
         <Route path="/dashboard" element={<RoleGuard allow={["learner"]}><Dashboard /></RoleGuard>} />
         <Route path="/history" element={<RoleGuard allow={["learner"]}><LearningHistory /></RoleGuard>} />
         <Route path="/saved" element={<RoleGuard allow={["learner"]}><SavedCourses /></RoleGuard>} />
@@ -51,7 +52,13 @@ export default function App() {
           <Route path="profile" element={<InstructorProfile />} />
         </Route>
         {/* Admin: replace this placeholder with the real pages */}
-        <Route path="/admin" element={<RoleGuard allow={["admin"]}><AdminHome /></RoleGuard>} />
+        {["dashboard", "students", "instructors", "activity"].map((view) => (
+          <Route
+            key={view}
+            path={view === "dashboard" ? "/admin" : `/admin/${view}`}
+            element={<RoleGuard allow={["admin"]}><AdminHome view={view} /></RoleGuard>}
+          />
+        ))}
       </Route>
 
       <Route path="*" element={<Navigate to={home} replace />} />

@@ -1,14 +1,7 @@
-
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../AuthContext.jsx";
 import { api } from "../../api.js";
 import { ProgressBar } from "../Dashboard.jsx";
-
-const TABS = [
-  ["students", "Students"],
-  ["instructors", "Instructors"],
-  ["activity", "Activity"],
-];
 
 const getDaysAgo = (date) => {
   if (!date) return null;
@@ -27,37 +20,11 @@ const ago = (date) => {
   return `${days} days ago`;
 };
 
-const getStatus = (student) => {
-  if (student.courses.length > 0 && student.courses.every((course) => course.pct === 100)) {
-    return "completed";
-  }
-
-  const lastActivity = student.lastActivity || student.createdAt;
-
-  if (lastActivity && getDaysAgo(lastActivity) >= 7) {
-    return "inactive";
-  }
-
-  if (student.enrolledCourses > 0 && student.avgProgress < 30) {
-    return "at-risk";
-  }
-
-  return "active";
-};
-
-const LABEL = {
-  active: "Active",
-  inactive: "Inactive",
-  "at-risk": "At risk",
-  completed: "Completed",
-};
-
-export default function AdminHome() {
+export default function AdminHome({ view = "dashboard" }) {
   const { user } = useAuth();
 
-  const [tab, setTab] = useState("students");
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("all");
+  const [instructorQuery, setInstructorQuery] = useState("");
   const [sort, setSort] = useState("recent");
   const [open, setOpen] = useState(null);
 
@@ -137,13 +104,9 @@ export default function AdminHome() {
         ...student,
         id: student._id,
         pct: student.avgProgress || 0,
-        status: getStatus(student),
       })),
     [students]
   );
-
-  const count = (key) =>
-    rows.filter((student) => student.status === key).length;
 
   const avgProgress = rows.length
     ? Math.round(
@@ -153,7 +116,6 @@ export default function AdminHome() {
 
   const shown = useMemo(() => {
     return rows
-      .filter((student) => status === "all" || student.status === status)
       .filter(
         (student) =>
           !query.trim() ||
@@ -170,7 +132,25 @@ export default function AdminHome() {
 
         return dateB - dateA;
       });
-  }, [rows, status, query, sort]);
+  }, [rows, query, sort]);
+
+      const shownInstructors = instructors.filter((instructor) =>
+      `${instructor.name} ${instructor.email}`
+        .toLowerCase()
+        .includes(instructorQuery.trim().toLowerCase())
+    );
+  const toggle = (id) => setOpen(open === id ? null : id);
+
+  // Makes a table row open and close on click or Enter
+  const rowProps = (id) => ({
+    className: "clickable",
+    tabIndex: 0,
+    "aria-expanded": open === id,
+    onClick: () => toggle(id),
+    onKeyDown: (event) => {
+      if (event.key === "Enter") toggle(id);
+    },
+  });
 
   if (loading) {
     return (
@@ -192,58 +172,30 @@ export default function AdminHome() {
     );
   }
 
+  const titles = { students: "Students", instructors: "Instructors", activity: "Activity" };
+
   return (
     <>
-      <section className="ins-hero adm-hero">
-        <span className="pill">ADMIN CONSOLE</span>
-        <h1>Welcome, {user?.name?.split(" ")[0] || "Admin"}</h1>
-        <p>
-          One place to track every student and instructor across the platform.
-        </p>
-      </section>
+      {view === "dashboard" ? (
+        <>
+          <section className="ins-hero adm-hero">
+            <span className="pill">ADMIN CONSOLE</span>
+            <h1>Welcome, {user?.name?.split(" ")[0] || "Admin"}</h1>
+            <p>One place to track every student and instructor across the platform.</p>
+          </section>
 
-      <div className="stats">
-        <div className="card stat">
-          <b>{stats?.users?.learners ?? 0}</b>
-          <span>Students</span>
-        </div>
+          <div className="stats">
+            <div className="card stat"><b>{stats?.users?.learners ?? 0}</b><span>Students</span></div>
+            <div className="card stat"><b>{stats?.users?.instructors ?? 0}</b><span>Instructors</span></div>
+            <div className="card stat"><b>{avgProgress}%</b><span>Avg. progress</span></div>
+            <div className="card stat"><b>{stats?.enrolments?.total ?? 0}</b><span>Total enrolments</span></div>
+          </div>
+        </>
+      ) : (
+        <h1>{titles[view]}</h1>
+      )}
 
-        <div className="card stat">
-          <b>{stats?.users?.instructors ?? 0}</b>
-          <span>Instructors</span>
-        </div>
-
-        <div className="card stat">
-          <b>{avgProgress}%</b>
-          <span>Avg. progress</span>
-        </div>
-
-        <div className="card stat">
-          <b>{count("at-risk") + count("inactive")}</b>
-          <span>Need attention</span>
-        </div>
-
-        <div className="card stat">
-          <b>{stats?.enrolments?.total ?? 0}</b>
-          <span>Total enrolments</span>
-        </div>
-      </div>
-
-      <div className="chips tabs" role="tablist">
-        {TABS.map(([key, label]) => (
-          <button
-            key={key}
-            role="tab"
-            aria-selected={tab === key}
-            className={`chip ${tab === key ? "on" : ""}`}
-            onClick={() => setTab(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "students" && (
+      {view === "students" && (
         <section className="card">
           <div className="adm-tools">
             <input
@@ -254,19 +206,6 @@ export default function AdminHome() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-
-            <select
-              aria-label="Filter by status"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="all">All statuses</option>
-              {Object.entries(LABEL).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label} ({count(key)})
-                </option>
-              ))}
-            </select>
 
             <select
               aria-label="Sort students"
@@ -288,35 +227,21 @@ export default function AdminHome() {
                   <th>Courses</th>
                   <th>Completed</th>
                   <th>Last active</th>
-                  <th>Status</th>
                 </tr>
               </thead>
 
               <tbody>
                 {shown.length === 0 && (
                   <tr>
-                    <td colSpan="6" className="muted center">
+                    <td colSpan="5" className="muted center">
                       No students match.
                     </td>
                   </tr>
                 )}
 
                 {shown.map((student) => (
-                  <>
-                    <tr
-                      key={student.id}
-                      className="clickable"
-                      onClick={() =>
-                        setOpen(open === student.id ? null : student.id)
-                      }
-                      tabIndex={0}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          setOpen(open === student.id ? null : student.id);
-                        }
-                      }}
-                      aria-expanded={open === student.id}
-                    >
+                  <Fragment key={student.id}>
+                    <tr {...rowProps(student.id)}>
                       <td>
                         <b>{student.name}</b>
                         <br />
@@ -325,40 +250,27 @@ export default function AdminHome() {
 
                       <td className="w-prog">
                         <ProgressBar value={student.pct} />
-                        <span className="small muted">
-                          {student.pct}%
-                        </span>
+                        <span className="small muted">{student.pct}%</span>
                       </td>
 
                       <td>{student.enrolledCourses || 0}</td>
                       <td>{student.completedCourses || 0}</td>
                       <td>{ago(student.lastActivity || student.createdAt)}</td>
-
-                      <td>
-                        <span className={`badge st-${student.status}`}>
-                          {LABEL[student.status]}
-                        </span>
-                      </td>
                     </tr>
 
                     {open === student.id && (
-                      <tr className="detail-row" key={`${student.id}-details`}>
-                        <td colSpan="6">
+                      <tr className="detail-row">
+                        <td colSpan="5">
                           <div className="detail">
                             <div>
                               <h3>Enrolled Courses</h3>
 
                               {student.courses.length === 0 && (
-                                <p className="small muted">
-                                  No courses enrolled yet.
-                                </p>
+                                <p className="small muted">No courses enrolled yet.</p>
                               )}
 
                               {student.courses.map((course, index) => (
-                                <div
-                                  key={`${course.name}-${index}`}
-                                  className="art-row"
-                                >
+                                <div key={`${course.name}-${index}`} className="art-row">
                                   <div className="row">
                                     <span>{course.name}</span>
                                     <b>{course.pct}%</b>
@@ -373,29 +285,23 @@ export default function AdminHome() {
                               <h3>Engagement</h3>
 
                               <p className="small">
-                                Courses enrolled:{" "}
-                                <b>{student.enrolledCourses || 0}</b>
+                                Courses enrolled: <b>{student.enrolledCourses || 0}</b>
                               </p>
-
                               <p className="small">
-                                Courses completed:{" "}
-                                <b>{student.completedCourses || 0}</b>
+                                Courses completed: <b>{student.completedCourses || 0}</b>
                               </p>
-
                               <p className="small">
                                 Joined: <b>{ago(student.createdAt)}</b>
                               </p>
-
                               <p className="small">
-                                Last activity:{" "}
-                                <b>{ago(student.lastActivity)}</b>
+                                Last activity: <b>{ago(student.lastActivity)}</b>
                               </p>
                             </div>
                           </div>
                         </td>
                       </tr>
                     )}
-                  </>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -403,61 +309,78 @@ export default function AdminHome() {
         </section>
       )}
 
-      {tab === "instructors" && (
-        <section className="grid">
-          {instructors.length === 0 && (
-            <article className="card">
-              <p className="muted">No instructors found.</p>
-            </article>
-          )}
+      {view === "instructors" && (
+        <section className="card">
+          <div className="adm-tools">
+          <input
+            className="search"
+            type="search"
+            placeholder="Search instructor name or email..."
+            aria-label="Search instructors"
+            value={instructorQuery}
+            onChange={(event) => setInstructorQuery(event.target.value)}
+          />
+        </div>
+          <div className="table-wrap">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Courses</th>
+                  <th>Tests</th>
+                </tr>
+              </thead>
 
-          {instructors.map((instructor) => (
-            <article key={instructor._id} className="card">
-              <div className="row">
-                <h3>{instructor.name}</h3>
-                <span className="badge">
-                  {instructor.totalCourses || 0} Courses
-                </span>
-              </div>
+              <tbody>
+                {shownInstructors.length === 0 && (
+                  <tr>
+                    <td colSpan="4" className="muted center">
+                      No instructors found.
+                    </td>
+                  </tr>
+                )}
 
-              <p className="muted small">{instructor.email}</p>
+                {shownInstructors.map((instructor) => (
+                  <Fragment key={instructor._id}>
+                    <tr {...rowProps(instructor._id)}>
+                      <td><b>{instructor.name}</b></td>
+                      <td>{instructor.email}</td>
+                      <td>{instructor.totalCourses || 0}</td>
+                      <td>{instructor.totalTests || 0}</td>
+                    </tr>
 
-              <div className="stats mini-stats">
-                <div className="stat">
-                  <b>{instructor.totalLearners || 0}</b>
-                  <span>Learners</span>
-                </div>
+                    {open === instructor._id && (
+                      <tr className="detail-row">
+                        <td colSpan="4">
+                          <h3>Courses</h3>
 
-                <div className="stat">
-                  <b>{instructor.totalCourses || 0}</b>
-                  <span>Courses</span>
-                </div>
-              </div>
+                          {!instructor.courses?.length && (
+                            <p className="small muted">No courses added yet.</p>
+                          )}
 
-              <h3>Courses</h3>
-
-              {instructor.courses?.length === 0 && (
-                <p className="small muted">No courses added yet.</p>
-              )}
-
-              {instructor.courses?.map((course) => (
-                <div key={course.id} className="art-row">
-                  <div className="row">
-                    <span>{course.name}</span>
-                    <span className="badge">{course.status}</span>
-                  </div>
-
-                  <p className="small muted">
-                    {course.learners} learners · {course.lessonsCount} lessons
-                  </p>
-                </div>
-              ))}
-            </article>
-          ))}
+                          {instructor.courses?.map((course) => (
+                            <div key={course.id} className="art-row">
+                              <div className="row">
+                                <span>{course.name}</span>
+                                <b>
+                                  {course.lessonsCount} {course.lessonsCount === 1 ? "lesson" : "lessons"}
+                                </b>
+                              </div>
+                            </div>
+                          ))}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 
-      {tab === "activity" && (
+      {view === "activity" && (
         <section className="card">
           <h2>Platform activity</h2>
 
@@ -469,9 +392,7 @@ export default function AdminHome() {
             {activity.map((item) => (
               <li key={item.id}>
                 <span
-                  className={`status-dot ${
-                    item.role === "instructor" ? "answered" : ""
-                  }`}
+                  className={`status-dot ${item.role === "instructor" ? "answered" : ""}`}
                 />
 
                 <span>

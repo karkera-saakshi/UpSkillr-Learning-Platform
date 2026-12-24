@@ -1142,7 +1142,7 @@ textarea {
   background: #dcfce7;
   color: #166534;
 }
-
+/* 
 .badge.st-at-risk {
   background: #fee2e2;
   color: #991b1b;
@@ -1151,7 +1151,7 @@ textarea {
 .badge.st-inactive {
   background: var(--cream);
   color: #92400e;
-}
+} */
 
 .mini-stats {
   margin: 8px 0 0;
