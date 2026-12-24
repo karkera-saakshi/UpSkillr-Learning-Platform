@@ -12,5 +12,23 @@
 .btn.teal, .btn.teal:hover:not(:disabled) { background: #EF8557; border-color: #EF8557; color: #252525; box-shadow: none; }
 .btn.teal:hover:not(:disabled) { filter: brightness(0.95); }
 .auth-wrap, .app-sidebar { background: #EAE6DE; }
-.ins-hero, .adm-hero, .thumb { background: #226192; }
+.ins-hero, .adm-hero { background: #226192; }
 .link-button { color: #226192; font-weight: 600; }
+/* Course images: same 16:9 frame everywhere, full picture visible */
+.app-main .thumb,
+.app-main .c-card .thumb {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background-color: #226192;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.app-main .card > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: none !important;
+  object-fit: contain !important;
+}

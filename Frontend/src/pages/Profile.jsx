@@ -1,8 +1,37 @@
-
 import { useAuth } from "../AuthContext.jsx";
+import { useState } from "react";
+import { useToast } from "../Toast.jsx";
+import { api } from "../api.js";
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
+const notify = useToast();
+const [editing, setEditing] = useState(false);
+const [busy, setBusy] = useState(false);
+const [form, setForm] = useState({ name: "", mobile: "" });
+
+const startEdit = () => {
+  setForm({ name: user.name || "", mobile: user.mobile || "" });
+  setEditing(true);
+};
+
+const save = async (e) => {
+  e.preventDefault();
+  const name = form.name.trim();
+  const mobile = form.mobile.trim();
+  if (!name) return notify("Name is required", "error");
+  setBusy(true);
+  try {
+    await api("/profile", { method: "PUT", body: { name, mobile: mobile || undefined } });
+    updateUser({ name, mobile: mobile || user.mobile });
+    notify("Profile saved");
+    setEditing(false);
+  } catch (err) {
+    notify(err.message, "error");
+  } finally {
+    setBusy(false);
+  }
+};
 
   if (!user) {
     return (
@@ -14,6 +43,22 @@ export default function Profile() {
 
   const name = user.name || "User";
   const role = user.role || "Not specified";
+  if (editing) {
+  return (
+    <div className="page" style={{ maxWidth: "850px", margin: "0 auto" }}>
+      <h1>Edit profile</h1>
+      <form className="card form-grid" onSubmit={save}>
+        <label>Full name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+        <label>Email<input value={user.email || ""} disabled /></label>
+        <label>Phone number<input value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} /></label>
+        <div style={{ display: "flex", gap: 12 }}>
+          <button className="btn teal" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
+          <button type="button" className="btn ghost" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>
+        </div>
+      </form>
+    </div>
+  );
+}
 
   return (
     <div
@@ -96,6 +141,9 @@ export default function Profile() {
               {role}
             </span>
           </div>
+          <button type="button" className="btn teal" style={{ marginLeft: "auto" }} onClick={startEdit}>
+            Edit
+          </button>
         </div>
 
         <h3
@@ -153,25 +201,10 @@ export default function Profile() {
             </p>
           </div>
 
-          <div
-            style={{
-              background: "#f5f8fb",
-              padding: "18px",
-              borderRadius: "10px",
-            }}
-          >
-            <strong style={{ color: "#718096", fontSize: "12px" }}>
-              ACCOUNT ROLE
-            </strong>
-            <p
-              style={{
-                color: "#0f2a43",
-                fontWeight: "600",
-                marginBottom: 0,
-                textTransform: "capitalize",
-              }}
-            >
-              {role}
+          <div style={{ background: "#f5f8fb", padding: "18px", borderRadius: "10px" }}>
+            <strong style={{ color: "#718096", fontSize: "12px" }}>PHONE NUMBER</strong>
+            <p style={{ color: "#0f2a43", fontWeight: "600", marginBottom: 0 }}>
+              {user.mobile || "Not added"}
             </p>
           </div>
         </div>
