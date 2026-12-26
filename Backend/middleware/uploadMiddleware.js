@@ -7,6 +7,7 @@ const storage = new CloudinaryStorage({
   params: {
     folder: "upskillr",
     resource_type: "auto",
+    type: "authenticated",
   },
 });
 

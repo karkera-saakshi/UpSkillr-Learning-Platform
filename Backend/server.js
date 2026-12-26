@@ -8,6 +8,7 @@ import courseRoutes from "./routes/courseRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import path from "path";
+import { streamLesson } from "./controllers/streamController.js";
 
 connectDB();
 
@@ -40,6 +41,7 @@ app.use(
   authRoutes
 );
 
+app.get("/api/stream/:courseId/:lessonId", streamLesson);
 
 app.use((req, res) => {
   res.status(404).json({
@@ -47,7 +49,6 @@ app.use((req, res) => {
     message: "Route not found"
   });
 });
-
 
 const PORT = process.env.PORT || 5000;
 

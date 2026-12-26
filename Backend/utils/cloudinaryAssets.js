@@ -5,12 +5,12 @@ import cloudinary from "../config/cloudinary.js";
 // (PDFs uploaded with resource_type "auto" are stored as "image"; other files as "raw".)
 export const parseCloudinaryUrl = (url) => {
   if (typeof url !== "string") return null;
-  const m = url.match(/^https?:\/\/res\.cloudinary\.com\/[^/]+\/(image|video|raw)\/upload\/(?:v\d+\/)?(.+)$/);
+    const m = url.match(/^https?:\/\/res\.cloudinary\.com\/[^/]+\/(image|video|raw)\/(upload|authenticated)\/(?:s--[^/]+--\/)?(?:v\d+\/)?(.+)$/);
   if (!m) return null;
-  const [, resourceType, rest] = m;
+  const [, resourceType, type, rest] = m;
   let publicId = decodeURIComponent(rest.split("?")[0]);
   if (resourceType !== "raw") publicId = publicId.replace(/\.[^./]+$/, "");
-  return { resourceType, publicId };
+  return { resourceType, type, publicId };
 };
 
 // Resolves for "ok", "not found" (already gone) and non-Cloudinary URLs (nothing to delete).
@@ -18,8 +18,9 @@ export const parseCloudinaryUrl = (url) => {
 export const deleteCloudinaryAsset = async (url) => {
   const target = parseCloudinaryUrl(url);
   if (!target) return "skipped";
-  const res = await cloudinary.uploader.destroy(target.publicId, {
+    const res = await cloudinary.uploader.destroy(target.publicId, {
     resource_type: target.resourceType,
+    type: target.type,
     invalidate: true,
   });
   if (res.result === "ok" || res.result === "not found") return res.result;

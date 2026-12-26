@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import Course from "../models/course.js";
 import Enrolment from "../models/enrolment.js";
 import User from "../models/user.js";
+import jwt from "jsonwebtoken";
 
 export const browseCourses = async (req, res) => {
   try {
@@ -218,7 +219,13 @@ export const getCourseContent = async (req, res) => {
     const lessons = (course.lessons || []).map((lesson) => ({
       _id: lesson._id,
       title: lesson.title,
-      videoUrl: lesson.videoUrl,
+      videoUrl: lesson.videoUrl?.startsWith("http")
+        ? `/api/stream/${courseId}/${lesson._id}?t=${jwt.sign(
+            { lessonId: String(lesson._id) },
+            process.env.JWT_SECRET + "stream",
+            { expiresIn: "2h" }
+          )}`
+        : lesson.videoUrl,
       completed: completedSet.has(String(lesson._id)),
     }));
 

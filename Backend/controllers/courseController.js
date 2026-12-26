@@ -374,7 +374,23 @@ export const deleteCourse = async (req, res) => {
       });
     }
 
-    await Course.findByIdAndDelete(id);
+    const fileUrls = [
+  ...course.lessons.map((lesson) => lesson.videoUrl),
+  ...course.resources.map((resource) => resource.fileUrl),
+  ...course.assessments.map((assessment) => assessment.fileUrl),
+];
+
+try {
+  await deleteCloudinaryAssets(fileUrls);
+} catch (err) {
+  console.error("Cloudinary delete failed:", err.message);
+  return res.status(502).json({
+    success: false,
+    message: "Could not delete all course files. The course was kept, please try again.",
+  });
+}
+
+await Course.findByIdAndDelete(id);
 
     res.status(200).json({
       success: true,
